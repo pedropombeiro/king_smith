@@ -1,11 +1,12 @@
 """The Walkingpad integration."""
+
 from __future__ import annotations
+
 import logging
 
-
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.components import bluetooth
-from homeassistant.const import Platform, CONF_NAME, CONF_MAC
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_MAC, CONF_NAME, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 
@@ -38,7 +39,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         raise ConfigEntryNotReady(f"Could not find Walkingpad with address {address}")
 
     name = entry.data.get(CONF_NAME) or DOMAIN
-    walking_pad = WalkingPadApi(name, ble_device)
+    walking_pad = WalkingPadApi(name, ble_device, hass)
 
     hass.data[DOMAIN][entry.entry_id] = {
         "device": walking_pad,
@@ -57,6 +58,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     bluetooth.async_rediscover_address(hass, entry.data.get(CONF_MAC))
 
     return unload_ok
+
 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Reload config entry."""
