@@ -1,0 +1,7 @@
+start_belt:
+  name: Start belt
+  description: >-
+    Start the Walking Pad belt directly, without going through the belt
+    switch, so the resulting state change cannot re-trigger the switch's
+    own automations.
+  fields: {}

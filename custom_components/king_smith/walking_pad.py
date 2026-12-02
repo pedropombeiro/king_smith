@@ -44,6 +44,7 @@ class WalkingPadApi:
         self._time = 0
         self._steps = 0
         self._step_cadence = 0
+        self._belt_state = 0
 
         self._last_status = {}
         self._last_status_time = 0.0
@@ -76,6 +77,7 @@ class WalkingPadApi:
         self._distance = status.dist
         self._time = status.time
         self._steps = status.steps
+        self._belt_state = status.belt_state
 
         # only try to calculate cadence if we have all needed infos
         if (
@@ -151,6 +153,11 @@ class WalkingPadApi:
     def step_cadence(self):
         """The steps cadence in steps per minute based on the current and last value."""
         return self._step_cadence
+
+    @property
+    def belt_state(self):
+        """The raw belt state reported by the device."""
+        return self._belt_state
 
     async def connect(self) -> None:
         """Connect the device.

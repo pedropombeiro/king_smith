@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import logging
 
+import voluptuous as vol
+
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_MAC, CONF_NAME, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ConfigEntryNotReady
 
 from .const import DOMAIN
@@ -15,6 +17,9 @@ from .coordinator import WalkingPadCoordinator
 from .walking_pad import WalkingPadApi
 
 PLATFORMS: list[Platform] = [Platform.SWITCH, Platform.NUMBER, Platform.SENSOR]
+
+SERVICE_START_BELT = "start_belt"
+START_BELT_SCHEMA = vol.Schema({})
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,6 +52,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     }
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
+    async def async_start_belt(service: ServiceCall) -> None:
+        """Start the Walking Pad belt."""
+        await walking_pad.start_belt()
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_START_BELT,
+        async_start_belt,
+        schema=START_BELT_SCHEMA,
+    )
+
     return True
 
 
@@ -54,6 +70,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         hass.data[DOMAIN].pop(entry.entry_id)
+        hass.services.async_remove(DOMAIN, SERVICE_START_BELT)
 
     bluetooth.async_rediscover_address(hass, entry.data.get(CONF_MAC))
 

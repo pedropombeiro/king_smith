@@ -42,6 +42,7 @@ async def async_setup_entry(
     )
     totalTimeEntity = TotalTimeSensor(treadmillName, walking_pad_api, coordinator)
     totalStepsEntity = TotalStepsSensor(treadmillName, walking_pad_api, coordinator)
+    beltStateEntity = BeltStateSensor(treadmillName, walking_pad_api, coordinator)
 
     async_add_entities(
         [
@@ -53,6 +54,7 @@ async def async_setup_entry(
             totalTimeEntity,
             totalStepsEntity,
             stepCadenceEntity,
+            beltStateEntity,
         ]
     )
 
@@ -428,3 +430,40 @@ class TotalStepsSensor(WalkingPadEntity, RestoreSensor):
     def name(self) -> str:
         """Return the name of the sensor."""
         return "Total Steps"
+
+
+class BeltStateSensor(WalkingPadEntity, SensorEntity):
+    """Raw belt state reported by the Walking Pad."""
+
+    _attr_has_entity_name = True
+    _attr_icon = "mdi:engine"
+
+    def __init__(
+        self,
+        treadmillName: str,
+        walking_pad_api: WalkingPadApi,
+        coordinator: WalkingPadCoordinator,
+    ) -> None:
+        """Initialize the belt state sensor."""
+        self._state = 0
+        super().__init__(treadmillName, self.name, walking_pad_api, coordinator)
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._state = self._walking_pad_api.belt_state
+        self.async_write_ha_state()
+
+    @property
+    def native_value(self):
+        """Return the state of the sensor."""
+        return self._state
+
+    @property
+    def unique_id(self) -> str:
+        """Return a unique ID."""
+        return f"{self._walking_pad_api.mac}_belt_state"
+
+    @property
+    def name(self) -> str:
+        """Return the name of the sensor."""
+        return "Belt State"
