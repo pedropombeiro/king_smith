@@ -4,6 +4,12 @@ on:
   release:
     types:
       - "published"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Release tag to attach the ZIP to (defaults to the latest release)"
+        required: false
+        type: "string"
 
 permissions: {}
 
@@ -17,10 +23,22 @@ jobs:
       - name: "Checkout the repository"
         uses: "actions/checkout@v4.1.1"
 
+      - name: "Resolve the release tag"
+        id: "tag"
+        shell: "bash"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ github.event.release.tag_name || inputs.tag_name }}"
+          if [ -z "${tag}" ]; then
+            tag="$(gh release list --limit 1 --json tagName --jq '.[0].tagName')"
+          fi
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+
       - name: "Adjust version number"
         shell: "bash"
         run: |
-          yq -i -o json '.version="${{ github.event.release.tag_name }}"' \
+          yq -i -o json '.version="${{ steps.tag.outputs.tag }}"' \
             "${{ github.workspace }}/custom_components/king_smith/manifest.json"
 
       - name: "ZIP the integration directory"
@@ -32,4 +50,5 @@ jobs:
       - name: "Upload the ZIP file to the release"
         uses: softprops/action-gh-release@v0.1.15
         with:
+          tag_name: ${{ steps.tag.outputs.tag }}
           files: ${{ github.workspace }}/custom_components/king_smith/king_smith.zip

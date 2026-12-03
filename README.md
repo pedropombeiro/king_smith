@@ -31,6 +31,18 @@ In order for the device to be connected to HA, it must not be connected to anoth
 
 ## Configuration is done in the UI
 
+## Releases in this fork
+
+The `Release` workflow attaches `king_smith.zip` to every published release. As a fork, this
+repository needs Actions enabled once in the UI (Actions tab → *Enable workflows*): forks start
+with workflows disabled even though the API reports them as enabled. If a release ships without
+assets, run the workflow manually for that tag, or upload the ZIP directly:
+
+```shell
+gh workflow run release.yml -R pedropombeiro/king_smith --field tag_name=v0.1.8
+gh release upload v0.1.8 king_smith.zip -R pedropombeiro/king_smith
+```
+
 ## Verified Supported Models
 
 * C2
