@@ -65,7 +65,7 @@ class WalkingPadSwitch(WalkingPadEntity, SwitchEntity):
         try:
             await self._walking_pad_api.connect()
         except Exception as e:
-            _LOGGER.warn("failed to connect to Walking Pad: %s", e)
+            _LOGGER.warning("failed to connect to Walking Pad: %s", e)
 
     async def async_will_remove_from_hass(self) -> None:
         """Handle the entity being removed from hass."""

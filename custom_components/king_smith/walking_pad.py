@@ -196,9 +196,13 @@ class WalkingPadApi:
         """Disconnect the device."""
         lock = self._begin_cmd()
         async with lock:
-            await self._ctrl.disconnect()
-            self._connected = False
-            await self._end_cmd()
+            try:
+                await self._ctrl.disconnect()
+            finally:
+                # Reset the flag even when the link is already gone, so the
+                # next update_state() reaches connect() again.
+                self._connected = False
+                await self._end_cmd()
 
     async def turn_on(self) -> None:
         """Turn on the device."""
@@ -207,8 +211,10 @@ class WalkingPadApi:
 
         lock = self._begin_cmd()
         async with lock:
-            await self._ctrl.switch_mode(WalkingPad.MODE_MANUAL)
-            await self._end_cmd()
+            try:
+                await self._ctrl.switch_mode(WalkingPad.MODE_MANUAL)
+            finally:
+                await self._end_cmd()
 
     async def turn_off(self) -> None:
         """Turn off the device."""
@@ -217,8 +223,10 @@ class WalkingPadApi:
 
         lock = self._begin_cmd()
         async with lock:
-            await self._ctrl.switch_mode(WalkingPad.MODE_STANDBY)
-            await self._end_cmd()
+            try:
+                await self._ctrl.switch_mode(WalkingPad.MODE_STANDBY)
+            finally:
+                await self._end_cmd()
 
     async def start_belt(self) -> None:
         """Start the belt."""
@@ -227,9 +235,11 @@ class WalkingPadApi:
 
         lock = self._begin_cmd()
         async with lock:
-            await self._ctrl.start_belt()
-            self._moving = True
-            await self._end_cmd()
+            try:
+                await self._ctrl.start_belt()
+                self._moving = True
+            finally:
+                await self._end_cmd()
 
     async def stop_belt(self) -> None:
         """Stop the belt."""
@@ -238,9 +248,11 @@ class WalkingPadApi:
 
         lock = self._begin_cmd()
         async with lock:
-            await self._ctrl.stop_belt()
-            self._moving = False
-            await self._end_cmd()
+            try:
+                await self._ctrl.stop_belt()
+                self._moving = False
+            finally:
+                await self._end_cmd()
 
     async def change_speed(self, speed: int) -> None:
         """Change the speed."""
@@ -249,9 +261,11 @@ class WalkingPadApi:
             return
         lock = self._begin_cmd()
         async with lock:
-            await self._ctrl.change_speed(speed)
-            self._speed = speed
-            await self._end_cmd()
+            try:
+                await self._ctrl.change_speed(speed)
+                self._speed = speed
+            finally:
+                await self._end_cmd()
 
     async def update_state(self) -> None:
         """Update device state."""
@@ -259,7 +273,7 @@ class WalkingPadApi:
             try:
                 await self.connect()
             except Exception as e:
-                _LOGGER.warn("failed to connect to Walking Pad: %s", e)
+                _LOGGER.warning("failed to connect to Walking Pad: %s", e)
             return
 
         # Grab the lock so we don't run while another command is running
@@ -270,7 +284,16 @@ class WalkingPadApi:
                 self._status_lock = False
                 await self._ctrl.ask_stats()
             except Exception as e:
-                _LOGGER.warn("failed to request status update from Walking Pad: %s", e)
-                await self._ctrl.disconnect()
-                self._connected = False
+                _LOGGER.warning(
+                    "failed to request status update from Walking Pad: %s", e
+                )
+                try:
+                    await self._ctrl.disconnect()
+                except Exception as e:
+                    _LOGGER.debug("failed to disconnect from Walking Pad: %s", e)
+                finally:
+                    # Reset the flag even when disconnect() raises, so the next
+                    # update_state() reaches connect() again instead of wedging
+                    # on a dead link.
+                    self._connected = False
                 # Skip callback so we don't reset debouncer
