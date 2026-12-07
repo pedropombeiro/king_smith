@@ -18,6 +18,8 @@ from .walking_pad import WalkingPadApi
 
 PLATFORMS: list[Platform] = [Platform.SWITCH, Platform.NUMBER, Platform.SENSOR]
 
+SERVICE_CONNECT = "connect"
+CONNECT_SCHEMA = vol.Schema({})
 SERVICE_START_BELT = "start_belt"
 START_BELT_SCHEMA = vol.Schema({})
 
@@ -26,18 +28,33 @@ _LOGGER = logging.getLogger(__name__)
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up the King Smith domain."""
-    async_register_belt_actions(hass)
+    async_register_domain_actions(hass)
     return True
 
 
 @callback
-def async_register_belt_actions(hass: HomeAssistant) -> None:
+def async_register_domain_actions(hass: HomeAssistant) -> None:
     """Register the domain actions.
 
-    Registered at domain setup so the action stays available even while the
+    Registered at domain setup so the actions stay available even while the
     config entry retries (the pad is powered off or not advertising); the
-    handler looks the device up lazily.
+    handlers look the device up lazily.
     """
+
+    async def async_connect(service: ServiceCall) -> None:
+        """Connect to the Walking Pad now."""
+        entry_data = next(iter(hass.data.get(DOMAIN, {}).values()), None)
+        if entry_data is None:
+            _LOGGER.warning("connect called but the Walking Pad is not set up")
+            return
+        await entry_data["device"].force_connect()
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_CONNECT,
+        async_connect,
+        schema=CONNECT_SCHEMA,
+    )
 
     async def async_start_belt(service: ServiceCall) -> None:
         """Start the Walking Pad belt."""

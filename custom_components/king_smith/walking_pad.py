@@ -15,7 +15,10 @@ STATUS_LOCK_ON_CMD_SECONDS = 5
 # A successful connect resets the backoff, and a connect is skipped entirely
 # while no scanner has seen the pad advertising, so recovery after the pad is
 # powered on stays fast.
-CONNECT_BACKOFF_START = 60.0
+# The start is low because the pad often refuses connections for a few seconds
+# after power-on; the advertising gate keeps skipped attempts free, so a short
+# first retry costs little and reconnects within 50 s of power-on.
+CONNECT_BACKOFF_START = 10.0
 CONNECT_BACKOFF_MAX = 600.0
 
 _LOGGER = logging.getLogger(__name__)
@@ -191,6 +194,22 @@ class WalkingPadApi:
             self._connected = True
             self._connect_backoff = CONNECT_BACKOFF_START
             await self._end_cmd()
+
+    async def force_connect(self) -> None:
+        """Connect now, ignoring the backoff window.
+
+        Used by the king_smith.connect action. Skips when the pad is already
+        connected and keeps the advertising gate, so a powered-off pad cannot
+        be hammered with attempts.
+        """
+        if self._connected:
+            _LOGGER.debug(
+                "Walking Pad %s already connected; skipping forced connect", self.mac
+            )
+            return
+        self._connect_backoff = CONNECT_BACKOFF_START
+        self._last_connect_attempt = 0.0
+        await self.connect()
 
     async def disconnect(self) -> None:
         """Disconnect the device."""

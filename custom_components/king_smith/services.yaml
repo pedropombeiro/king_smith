@@ -1,3 +1,10 @@
+connect:
+  name: Connect
+  description: >-
+    Connect to the Walking Pad now, bypassing the reconnect backoff. Skips
+    silently while the pad is already connected or not advertising. Call it
+    when the pad's smart plug turns on to connect within seconds of power-on.
+  fields: {}
 start_belt:
   name: Start belt
   description: >-
